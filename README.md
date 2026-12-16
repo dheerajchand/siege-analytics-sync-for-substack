@@ -47,6 +47,17 @@ This fork fixes several critical bugs and brings the plugin up to WordPress.org 
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Go to **Settings > Substack Sync** to configure your RSS feed URL
 
+### Upgrading from Substack Sync Enhanced 1.3.0
+
+Version 1.4.0 installs under a different directory. The repository uses the same `substack_sync_log` table name (with the site's table prefix) in both the historical and new revision. That does not establish that 1.4.0 will reuse the deployed 1.3.0 site's settings or GUID mappings. Loading both plugins could cause a PHP name collision; this is a precaution, not a demonstrated fatal error.
+
+Rehearse on an isolated staging copy before changing a live site:
+
+1. Snapshot the database, plugins, and uploads. Pause automatic cron and outbound notifications. With 1.3.0 active, record settings, the GUID → WordPress post ID and status for each controlled feed item, and total post and attachment counts. Use an unchanged feed containing only previously imported items.
+2. Deactivate (do not delete or uninstall) 1.3.0. Activate 1.4.0 from `siege-analytics-sync-for-substack/`. Check the settings and mappings against the baseline before syncing.
+3. Run sync twice. After **each** run, confirm that it processed the controlled feed without errors and compare the GUID mappings, post statuses, post count, and attachment count with the 1.3.0 baseline. All must remain unchanged; matching titles are not a substitute for matching IDs.
+4. If a check fails, stop syncing and restore the staging snapshot. Verify the original plugin, settings, and mappings before retrying. Content rollback is not upgrade rollback.
+
 ## Requirements
 
 - WordPress 6.0 or higher
