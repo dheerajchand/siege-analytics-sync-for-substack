@@ -48,7 +48,7 @@ class Substack_Sync_Activator
             last_modified datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
             status varchar(20) DEFAULT '' NOT NULL,
             retry_count int DEFAULT 0 NOT NULL,
-            error_message text DEFAULT '' NOT NULL,
+            error_message text NOT NULL,
             PRIMARY KEY  (id),
             UNIQUE KEY substack_guid (substack_guid),
             KEY status_idx (status),

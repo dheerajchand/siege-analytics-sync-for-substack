@@ -17,3 +17,9 @@ Docker Desktop 29.9.3 was available for the rehearsal. An internal-only Docker n
 | 1.4.0 second sync | 1 updated, 0 imported | `rehearsal-item-1` → 5 / publish | 2 | 1 (ID 6) |
 
 Each sync processed one item with no reported errors. The staging containers were stopped. [PR evidence](https://github.com/dheerajchand/siege-analytics-sync-for-substack/pull/1#issuecomment-7757458265). This verifies repeat-sync behavior for the fixture, not production data, installed-file identity, or simultaneous activation. No production rollout is implied.
+
+## Activation regression — local source acceptance, 2026-12-18
+
+On MySQL 26.10.0, reactivating against a populated 1.3.0 log table made `dbDelta()` issue `ALTER COLUMN error_message SET DEFAULT ''` on `TEXT`. The upstream candidate `2db1f6c` failed the regression. The fix on this branch removes the quoted default only; the log writer already supplies the message on every write.
+
+Replay with a disposable local engine: `bash tests/activation-schema.sh /path/to/wordpress-core /path/to/database-basedir`. Append `legacy-upgrade` to replay only the populated upgrade in WordPress session mode. The runner creates a private socket-only instance; it does not take site credentials or load `wp-config.php`. On WP 6.9.4 / PHP 8.5.12 the patched activator passed fresh installation, populated 1.3.0 upgrade and repeated activation on MySQL 8.0.46, 8.4.13, 26.10.0 and MariaDB 10.6.28, 10.11.20. Each ran under the WP session mode and `STRICT_TRANS_TABLES`. The MySQL 26.10.0 patched sync/restore drill also passed without activation diagnostics. These results apply to this source change, not to the unmodified candidate or the production site. Review and pin the integrated artifact before a site-copy rehearsal.
