@@ -13,6 +13,24 @@ case ${3:-all} in
 esac
 test -f "$core/wp-settings.php"
 d=$(mktemp -d /tmp/wp-activation-XXXXXX)
+pid=''
+cleanup() {
+    local status=$? stopped=0
+    if [[ -n "$pid" ]]; then
+        kill "$pid" 2>/dev/null || :
+        wait "$pid" || stopped=$?
+        # A server terminated by our SIGTERM may return 143 instead of 0.
+        if (( status == 0 && stopped != 0 && stopped != 143 )); then status=$stopped; fi
+    fi
+    if (( status == 0 )); then
+        rm -rf -- "$d" || status=$?
+    fi
+    if (( status != 0 )); then echo "Fixture diagnostics retained at $d" >&2; fi
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 echo "Disposable fixture: $d"
 export HOME="$d" TMPDIR="$d"
 cd "$d"
@@ -30,7 +48,6 @@ else
 fi
 "$server" "${args[@]}" > server.log 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || :; wait "$pid" || :' EXIT
 for ((i=0; i<100; i++)); do
     kill -0 "$pid" || { cat server.log >&2; exit 1; }
     # shellcheck disable=SC2016 # $argv belongs to PHP, not the shell.
